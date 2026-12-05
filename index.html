@@ -1,0 +1,1174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Board Exam Countdown & Prep Planner</title>
+<style>
+  /* ── Reset & Tokens ─────────────────────────────────────────── */
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg:       #0f1117;
+    --surface:  #1a1d27;
+    --surface2: #232739;
+    --border:   #2e3250;
+    --accent:   #6c63ff;
+    --accent2:  #00d4aa;
+    --danger:   #ff4f6d;
+    --warn:     #ffb84d;
+    --ok:       #34d399;
+    --text:     #e8eaf6;
+    --muted:    #7b80a0;
+    --radius:   12px;
+    --shadow:   0 4px 24px rgba(0,0,0,.45);
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    min-height: 100vh;
+    padding-bottom: 60px;
+  }
+
+  /* ── Top Bar ─────────────────────────────────────────────────── */
+  header {
+    background: linear-gradient(135deg, #1a1d27 0%, #12142080 100%);
+    border-bottom: 1px solid var(--border);
+    padding: 16px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    backdrop-filter: blur(12px);
+  }
+
+  .brand { display: flex; align-items: center; gap: 10px; }
+  .brand-icon { font-size: 1.6rem; }
+  .brand-title { font-size: 1.1rem; font-weight: 700; color: var(--text); }
+  .brand-sub   { font-size: .75rem; color: var(--muted); }
+
+  .streak-pill {
+    display: flex; align-items: center; gap: 6px;
+    background: linear-gradient(135deg, #2d2060, #1a1d27);
+    border: 1px solid var(--accent);
+    border-radius: 999px;
+    padding: 6px 14px;
+    font-size: .82rem; font-weight: 600; color: var(--accent);
+    cursor: default;
+  }
+
+  /* ── Nav Tabs ────────────────────────────────────────────────── */
+  nav {
+    display: flex;
+    gap: 4px;
+    padding: 12px 24px 0;
+    border-bottom: 1px solid var(--border);
+    overflow-x: auto;
+    background: var(--surface);
+  }
+
+  .tab-btn {
+    background: none;
+    border: none;
+    border-bottom: 3px solid transparent;
+    color: var(--muted);
+    padding: 10px 18px;
+    font-size: .88rem;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: color .2s, border-color .2s;
+    border-radius: 8px 8px 0 0;
+  }
+  .tab-btn:hover { color: var(--text); }
+  .tab-btn.active {
+    color: var(--accent);
+    border-bottom-color: var(--accent);
+    background: rgba(108,99,255,.08);
+  }
+
+  /* ── Main Layout ─────────────────────────────────────────────── */
+  main { padding: 24px; max-width: 1200px; margin: 0 auto; }
+  .tab-panel { display: none; }
+  .tab-panel.active { display: block; }
+
+  /* ── Hero Countdown ──────────────────────────────────────────── */
+  .hero {
+    background: linear-gradient(135deg, #1e1545 0%, #12142060 100%);
+    border: 1px solid var(--accent);
+    border-radius: var(--radius);
+    padding: 32px 24px;
+    text-align: center;
+    margin-bottom: 24px;
+    box-shadow: var(--shadow);
+  }
+  .hero-label { color: var(--muted); font-size: .82rem; letter-spacing: .08em; text-transform: uppercase; margin-bottom: 6px; }
+  .hero-exam  { font-size: 1.4rem; font-weight: 700; color: var(--text); margin-bottom: 20px; }
+  .hero-exam span { color: var(--accent); }
+
+  .clock {
+    display: flex;
+    justify-content: center;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .clock-unit {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px 20px;
+    min-width: 76px;
+  }
+  .clock-unit .num {
+    font-size: 2.4rem;
+    font-weight: 800;
+    color: var(--accent);
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+  }
+  .clock-unit .lbl {
+    font-size: .7rem;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: .06em;
+    margin-top: 4px;
+  }
+
+  .hero-no-exam { color: var(--muted); font-size: 1.1rem; padding: 20px; }
+
+  /* ── Dashboard Grid ──────────────────────────────────────────── */
+  .dash-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+    gap: 16px;
+    margin-bottom: 24px;
+  }
+  .stat-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .stat-card .s-icon { font-size: 1.5rem; }
+  .stat-card .s-num  { font-size: 1.9rem; font-weight: 800; color: var(--accent2); }
+  .stat-card .s-lbl  { font-size: .8rem; color: var(--muted); }
+
+  /* ── Section Headers ─────────────────────────────────────────── */
+  .section-hdr {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 16px;
+    flex-wrap: wrap;
+  }
+  .section-hdr h2 { font-size: 1.1rem; font-weight: 700; color: var(--text); }
+
+  /* ── Buttons ─────────────────────────────────────────────────── */
+  .btn {
+    display: inline-flex; align-items: center; gap: 6px;
+    border: none; border-radius: 8px;
+    padding: 8px 16px; font-size: .82rem; font-weight: 600;
+    cursor: pointer; transition: opacity .15s, transform .1s;
+  }
+  .btn:hover { opacity: .88; }
+  .btn:active { transform: scale(.97); }
+  .btn-primary  { background: var(--accent); color: #fff; }
+  .btn-secondary{ background: var(--surface2); color: var(--text); border: 1px solid var(--border); }
+  .btn-ok       { background: var(--ok); color: #000; }
+  .btn-danger   { background: var(--danger); color: #fff; }
+  .btn-warn     { background: var(--warn); color: #000; }
+  .btn-sm { padding: 5px 10px; font-size: .78rem; }
+
+  /* ── Forms ───────────────────────────────────────────────────── */
+  .form-row {
+    display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 20px;
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 16px;
+  }
+  .form-row input, .form-row select {
+    flex: 1 1 160px;
+    background: var(--surface2); border: 1px solid var(--border);
+    border-radius: 8px; color: var(--text);
+    padding: 9px 12px; font-size: .85rem;
+    outline: none;
+    transition: border-color .2s;
+  }
+  .form-row input:focus, .form-row select:focus { border-color: var(--accent); }
+  .form-row input::placeholder { color: var(--muted); }
+
+  /* ── Exam Cards ──────────────────────────────────────────────── */
+  .exam-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; }
+
+  .exam-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 18px;
+    display: flex; flex-direction: column; gap: 10px;
+    position: relative;
+    transition: border-color .2s;
+  }
+  .exam-card:hover { border-color: var(--accent); }
+  .exam-card-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+  .exam-subject  { font-size: 1rem; font-weight: 700; color: var(--text); }
+  .exam-date     { font-size: .8rem; color: var(--muted); }
+  .exam-time     { font-size: .8rem; color: var(--accent2); }
+
+  .exam-mini-clock { font-size: .8rem; font-weight: 600; color: var(--accent); font-variant-numeric: tabular-nums; }
+
+  .badge {
+    display: inline-flex; align-items: center; gap: 4px;
+    border-radius: 999px; padding: 3px 10px;
+    font-size: .72rem; font-weight: 700;
+  }
+  .badge-warn   { background: rgba(255,184,77,.15); color: var(--warn); border: 1px solid var(--warn); }
+  .badge-danger { background: rgba(255,79,109,.15); color: var(--danger); border: 1px solid var(--danger); }
+  .badge-ok     { background: rgba(52,211,153,.15); color: var(--ok); border: 1px solid var(--ok); }
+  .badge-muted  { background: var(--surface2); color: var(--muted); border: 1px solid var(--border); }
+
+  /* ── Prep Planner ────────────────────────────────────────────── */
+  .subject-planner-grid { display: grid; gap: 20px; }
+
+  .subject-block {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+  }
+  .subject-block-hdr {
+    padding: 14px 18px;
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    background: var(--surface2);
+    border-bottom: 1px solid var(--border);
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .subject-block-hdr h3 { font-size: .95rem; font-weight: 700; }
+
+  .readiness-bar-wrap {
+    display: flex; align-items: center; gap: 10px; flex: 1 1 200px;
+  }
+  .readiness-bar {
+    flex: 1; height: 8px; background: var(--border); border-radius: 999px; overflow: hidden;
+  }
+  .readiness-fill {
+    height: 100%; border-radius: 999px;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    transition: width .4s ease;
+  }
+  .readiness-pct { font-size: .78rem; font-weight: 700; color: var(--accent2); min-width: 36px; text-align: right; }
+
+  .behind-alert {
+    display: none;
+    background: rgba(255,79,109,.12);
+    border: 1px solid var(--danger);
+    border-radius: 8px;
+    padding: 7px 12px;
+    font-size: .78rem; color: var(--danger); font-weight: 600;
+    margin: 10px 18px 0;
+  }
+  .behind-alert.show { display: flex; align-items: center; gap: 6px; }
+
+  .chapter-list { padding: 12px 18px; display: flex; flex-direction: column; gap: 8px; }
+  .chapter-item {
+    display: flex; align-items: center; gap: 10px;
+    background: var(--surface2); border: 1px solid var(--border);
+    border-radius: 8px; padding: 9px 12px;
+  }
+  .chapter-item.done { opacity: .55; }
+  .chapter-item input[type=checkbox] { accent-color: var(--accent2); width: 15px; height: 15px; cursor: pointer; flex-shrink: 0; }
+  .chapter-name { flex: 1; font-size: .85rem; }
+  .chapter-name.done-text { text-decoration: line-through; color: var(--muted); }
+  .chapter-target { font-size: .75rem; color: var(--muted); white-space: nowrap; }
+  .chapter-overdue { font-size: .72rem; color: var(--danger); font-weight: 600; }
+
+  .chapter-add-row {
+    display: flex; gap: 8px; padding: 10px 18px 14px; flex-wrap: wrap;
+  }
+  .chapter-add-row input {
+    flex: 1 1 140px;
+    background: var(--surface2); border: 1px solid var(--border);
+    border-radius: 8px; color: var(--text); padding: 7px 10px; font-size: .82rem; outline: none;
+  }
+  .chapter-add-row input:focus { border-color: var(--accent); }
+
+  /* ── Milestones ──────────────────────────────────────────────── */
+  .milestone-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; }
+
+  .milestone-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px;
+    display: flex; flex-direction: column; gap: 8px;
+  }
+  .milestone-card.done-card { border-color: var(--ok); }
+  .milestone-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+  .milestone-name { font-size: .95rem; font-weight: 700; }
+  .milestone-type { font-size: .72rem; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
+  .milestone-date { font-size: .82rem; color: var(--accent2); }
+  .milestone-days { font-size: .78rem; font-weight: 600; }
+
+  .toggle-btn {
+    background: none; border: 1px solid var(--border); border-radius: 999px;
+    padding: 4px 12px; font-size: .75rem; font-weight: 600; cursor: pointer;
+    color: var(--muted); transition: .2s;
+  }
+  .toggle-btn.done-state { background: rgba(52,211,153,.15); color: var(--ok); border-color: var(--ok); }
+  .toggle-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+  /* ── Today's Focus ───────────────────────────────────────────── */
+  .today-header {
+    background: linear-gradient(135deg, #1a2a1a, #12141f);
+    border: 1px solid var(--accent2);
+    border-radius: var(--radius);
+    padding: 18px 22px;
+    margin-bottom: 20px;
+    display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+  }
+  .today-header .today-icon { font-size: 2rem; }
+  .today-header h2 { font-size: 1.1rem; font-weight: 700; color: var(--accent2); }
+  .today-header p  { font-size: .82rem; color: var(--muted); }
+
+  .focus-cards { display: grid; gap: 14px; }
+
+  .focus-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px 18px;
+  }
+  .focus-card-hdr { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; flex-wrap: wrap; }
+  .focus-subject  { font-size: 1rem; font-weight: 700; }
+  .focus-urgency  { font-size: .78rem; font-weight: 600; padding: 3px 10px; border-radius: 999px; }
+  .urgency-high   { background: rgba(255,79,109,.15); color: var(--danger); border: 1px solid var(--danger); }
+  .urgency-med    { background: rgba(255,184,77,.15); color: var(--warn); border: 1px solid var(--warn); }
+  .urgency-low    { background: rgba(52,211,153,.15); color: var(--ok); border: 1px solid var(--ok); }
+
+  .focus-chapters { display: flex; flex-direction: column; gap: 6px; }
+  .focus-chapter  {
+    display: flex; align-items: center; gap: 8px;
+    background: var(--surface2); border-radius: 6px; padding: 7px 10px;
+    font-size: .83rem;
+  }
+  .focus-chapter input[type=checkbox] { accent-color: var(--accent2); cursor: pointer; flex-shrink: 0; }
+
+  .focus-empty { color: var(--muted); font-size: .88rem; padding: 10px 0; }
+
+  /* ── Empty States ────────────────────────────────────────────── */
+  .empty-state {
+    text-align: center; padding: 40px 20px;
+    color: var(--muted); font-size: .9rem;
+  }
+  .empty-state .e-icon { font-size: 2.5rem; margin-bottom: 10px; }
+
+  /* ── Toast ───────────────────────────────────────────────────── */
+  #toast {
+    position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%);
+    background: var(--surface2); border: 1px solid var(--accent);
+    color: var(--text); padding: 12px 24px; border-radius: 999px;
+    font-size: .85rem; font-weight: 600;
+    opacity: 0; pointer-events: none;
+    transition: opacity .3s;
+    z-index: 999;
+  }
+  #toast.show { opacity: 1; }
+
+  /* ── Scrollbar ───────────────────────────────────────────────── */
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+  /* ── Responsive tweaks ───────────────────────────────────────── */
+  @media (max-width: 600px) {
+    main { padding: 14px; }
+    .clock-unit .num { font-size: 1.8rem; }
+    .hero { padding: 20px 14px; }
+    .clock-unit { padding: 10px 14px; min-width: 60px; }
+    header { padding: 12px 14px; }
+    nav { padding: 10px 10px 0; }
+    .tab-btn { padding: 8px 12px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ── Top Bar ─────────────────────────────────────────────────── -->
+<header>
+  <div class="brand">
+    <span class="brand-icon">📚</span>
+    <div>
+      <div class="brand-title">BoardPrep</div>
+      <div class="brand-sub">Class 11–12 Exam Planner</div>
+    </div>
+  </div>
+  <div id="streakPill" class="streak-pill">🔥 <span id="streakCount">0</span> day streak</div>
+</header>
+
+<!-- ── Nav ────────────────────────────────────────────────────── -->
+<nav>
+  <button class="tab-btn active" data-tab="dashboard">📊 Dashboard</button>
+  <button class="tab-btn" data-tab="schedule">📅 Exam Schedule</button>
+  <button class="tab-btn" data-tab="prep">📖 Prep Planner</button>
+  <button class="tab-btn" data-tab="milestones">🏁 Important Dates</button>
+</nav>
+
+<main>
+
+  <!-- ══════════════════════════════════════════════════════════
+       TAB 1 — DASHBOARD
+  ══════════════════════════════════════════════════════════════ -->
+  <div id="tab-dashboard" class="tab-panel active">
+
+    <!-- Hero countdown -->
+    <div class="hero" id="heroSection">
+      <div class="hero-label">Next Board Exam Countdown</div>
+      <div class="hero-exam" id="heroExamName">Loading…</div>
+      <div class="clock" id="heroClock">
+        <div class="clock-unit"><div class="num" id="hD">--</div><div class="lbl">Days</div></div>
+        <div class="clock-unit"><div class="num" id="hH">--</div><div class="lbl">Hours</div></div>
+        <div class="clock-unit"><div class="num" id="hM">--</div><div class="lbl">Mins</div></div>
+        <div class="clock-unit"><div class="num" id="hS">--</div><div class="lbl">Secs</div></div>
+      </div>
+    </div>
+
+    <!-- Stat cards -->
+    <div class="dash-grid">
+      <div class="stat-card">
+        <span class="s-icon">🗓</span>
+        <span class="s-num" id="ds-exams">0</span>
+        <span class="s-lbl">Exams Scheduled</span>
+      </div>
+      <div class="stat-card">
+        <span class="s-icon">📌</span>
+        <span class="s-num" id="ds-milestones">0</span>
+        <span class="s-lbl">Milestones Pending</span>
+      </div>
+      <div class="stat-card">
+        <span class="s-icon">✅</span>
+        <span class="s-num" id="ds-chapters">0%</span>
+        <span class="s-lbl">Overall Readiness</span>
+      </div>
+      <div class="stat-card">
+        <span class="s-icon">⚡</span>
+        <span class="s-num" id="ds-focus">0</span>
+        <span class="s-lbl">Chapters to Study Today</span>
+      </div>
+    </div>
+
+    <!-- Tight-gap warnings summary -->
+    <div id="dashWarnings" style="display:none; margin-bottom:20px;"></div>
+
+  </div>
+
+  <!-- ══════════════════════════════════════════════════════════
+       TAB 2 — EXAM SCHEDULE
+  ══════════════════════════════════════════════════════════════ -->
+  <div id="tab-schedule" class="tab-panel">
+
+    <!-- Add exam form -->
+    <div class="form-row" id="examFormRow">
+      <input id="inSubject" type="text" placeholder="Subject name (e.g. Physics)" />
+      <input id="inDate"    type="date" />
+      <input id="inTime"    type="time" value="10:30" />
+      <button class="btn btn-primary" onclick="addExam()">➕ Add Exam</button>
+      <button class="btn btn-warn" onclick="loadCBSESample()">🎓 Load CBSE 12 Schedule</button>
+      <button class="btn btn-secondary" onclick="exportICS()">📆 Export to Calendar (.ics)</button>
+    </div>
+
+    <div id="examCards" class="exam-cards"></div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════════════════
+       TAB 3 — PREP PLANNER
+  ══════════════════════════════════════════════════════════════ -->
+  <div id="tab-prep" class="tab-panel">
+    <div class="section-hdr">
+      <h2>Subject Preparation Timeline</h2>
+    </div>
+    <div id="prepPlanner" class="subject-planner-grid"></div>
+    <div id="prepEmpty" class="empty-state" style="display:none;">
+      <div class="e-icon">📖</div>
+      <div>Add exams first — a prep planner block appears for each subject.</div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════════════════
+       TAB 4 — IMPORTANT DATES / MILESTONES
+  ══════════════════════════════════════════════════════════════ -->
+  <div id="tab-milestones" class="tab-panel">
+
+    <!-- Add milestone form -->
+    <div class="form-row">
+      <input id="msName" type="text"  placeholder="Milestone name (e.g. Admit Card Release)" />
+      <select id="msType">
+        <option value="Practical">Practical</option>
+        <option value="Admit Card">Admit Card</option>
+        <option value="Pre-board">Pre-board</option>
+        <option value="Result">Result Day</option>
+        <option value="Other">Other</option>
+      </select>
+      <input id="msDate" type="date" />
+      <button class="btn btn-primary" onclick="addMilestone()">➕ Add Milestone</button>
+    </div>
+
+    <div id="milestoneCards" class="milestone-cards"></div>
+  </div>
+
+</main>
+
+<!-- Today's Focus — always rendered after main as a floating section,
+     but we embed it inside Dashboard via JS render -->
+
+<!-- Toast -->
+<div id="toast"></div>
+
+<script>
+"use strict";
+
+/* ══════════════════════════════════════════════════════════════════
+   STATE
+══════════════════════════════════════════════════════════════════ */
+let state = {
+  exams:      [],   // {id, subject, date, time}
+  milestones: [],   // {id, name, type, date, done}
+  subjects:   {},   // {subjectId: {chapters:[{id,name,target,done}]}}
+  streak:     {lastDate: null, count: 0}
+};
+
+function loadState() {
+  try {
+    const s = localStorage.getItem("boardprep_state");
+    if (s) state = JSON.parse(s);
+  } catch(e) {}
+}
+
+function saveState() {
+  localStorage.setItem("boardprep_state", JSON.stringify(state));
+}
+
+/* ══════════════════════════════════════════════════════════════════
+   HELPERS
+══════════════════════════════════════════════════════════════════ */
+function uid() { return Math.random().toString(36).slice(2,10); }
+
+function pad(n) { return String(n).padStart(2,"0"); }
+
+function dateFromExam(e) {
+  // "YYYY-MM-DD" + "HH:MM"
+  return new Date(`${e.date}T${e.time || "10:30"}:00`);
+}
+
+function daysUntil(dateStr) {
+  const now = new Date(); now.setHours(0,0,0,0);
+  const d   = new Date(dateStr); d.setHours(0,0,0,0);
+  return Math.ceil((d - now) / 86400000);
+}
+
+function fmt(dateStr) {
+  if (!dateStr) return "–";
+  return new Date(dateStr + "T12:00:00").toLocaleDateString("en-IN",
+    {weekday:"short", day:"numeric", month:"short", year:"numeric"});
+}
+
+function toast(msg) {
+  const el = document.getElementById("toast");
+  el.textContent = msg;
+  el.classList.add("show");
+  setTimeout(() => el.classList.remove("show"), 2600);
+}
+
+/* ══════════════════════════════════════════════════════════════════
+   STREAK
+══════════════════════════════════════════════════════════════════ */
+function updateStreak() {
+  const today = new Date().toISOString().slice(0,10);
+  if (!state.streak) state.streak = {lastDate: null, count: 0};
+
+  if (state.streak.lastDate !== today) {
+    const yesterday = new Date(Date.now() - 86400000).toISOString().slice(0,10);
+    if (state.streak.lastDate === yesterday) {
+      state.streak.count++;
+    } else if (state.streak.lastDate !== today) {
+      state.streak.count = 1;
+    }
+    state.streak.lastDate = today;
+    saveState();
+  }
+  document.getElementById("streakCount").textContent = state.streak.count || 1;
+}
+
+/* ══════════════════════════════════════════════════════════════════
+   HERO COUNTDOWN
+══════════════════════════════════════════════════════════════════ */
+function nextUpcomingExam() {
+  const now = Date.now();
+  return state.exams
+    .filter(e => dateFromExam(e) > now)
+    .sort((a,b) => dateFromExam(a) - dateFromExam(b))[0];
+}
+
+function tickHero() {
+  const exam = nextUpcomingExam();
+  const nameEl = document.getElementById("heroExamName");
+  const hD = document.getElementById("hD");
+  const hH = document.getElementById("hH");
+  const hM = document.getElementById("hM");
+  const hS = document.getElementById("hS");
+
+  if (!exam) {
+    nameEl.innerHTML = "No upcoming exams scheduled";
+    hD.textContent = "--"; hH.textContent = "--";
+    hM.textContent = "--"; hS.textContent = "--";
+    return;
+  }
+
+  const diff = dateFromExam(exam) - Date.now();
+  if (diff <= 0) { nameEl.innerHTML = exam.subject + " — <span>Exam is NOW!</span>"; return; }
+
+  const d = Math.floor(diff / 86400000);
+  const h = Math.floor((diff % 86400000) / 3600000);
+  const m = Math.floor((diff % 3600000)  / 60000);
+  const s = Math.floor((diff % 60000)    / 1000);
+
+  nameEl.innerHTML = `<span>${exam.subject}</span> — ${fmt(exam.date)}`;
+  hD.textContent = pad(d);
+  hH.textContent = pad(h);
+  hM.textContent = pad(m);
+  hS.textContent = pad(s);
+}
+
+/* ══════════════════════════════════════════════════════════════════
+   EXAM CARDS
+══════════════════════════════════════════════════════════════════ */
+function tightGapExams() {
+  const sorted = [...state.exams]
+    .filter(e => daysUntil(e.date) >= 0)
+    .sort((a,b) => new Date(a.date) - new Date(b.date));
+
+  const pairs = new Set();
+  for (let i = 0; i < sorted.length - 1; i++) {
+    const gap = new Date(sorted[i+1].date) - new Date(sorted[i].date);
+    const days = gap / 86400000;
+    if (days <= 2) {
+      pairs.add(sorted[i].id);
+      pairs.add(sorted[i+1].id);
+    }
+  }
+  return pairs;
+}
+
+function renderExams() {
+  const container = document.getElementById("examCards");
+  const tightIds  = tightGapExams();
+
+  if (state.exams.length === 0) {
+    container.innerHTML = `<div class="empty-state" style="grid-column:1/-1">
+      <div class="e-icon">🗓</div>
+      <div>No exams yet. Add one above or load the CBSE sample schedule.</div>
+    </div>`;
+    return;
+  }
+
+  const sorted = [...state.exams].sort((a,b) => new Date(a.date) - new Date(b.date));
+
+  container.innerHTML = sorted.map(e => {
+    const days  = daysUntil(e.date);
+    const tight = tightIds.has(e.id);
+    const past  = days < 0;
+
+    let statusBadge = "";
+    if (past)         statusBadge = `<span class="badge badge-muted">✓ Done</span>`;
+    else if (days === 0) statusBadge = `<span class="badge badge-danger">🔴 TODAY</span>`;
+    else if (days <= 3)  statusBadge = `<span class="badge badge-danger">⚡ ${days}d left</span>`;
+    else                 statusBadge = `<span class="badge badge-ok">📅 ${days}d left</span>`;
+
+    const tightBadge = tight
+      ? `<span class="badge badge-warn">⚠️ Tight Gap Warning</span>` : "";
+
+    return `<div class="exam-card" id="ec-${e.id}">
+      <div class="exam-card-top">
+        <div>
+          <div class="exam-subject">${e.subject}</div>
+          <div class="exam-date">📅 ${fmt(e.date)}</div>
+          <div class="exam-time">🕙 ${e.time || "10:30"}</div>
+        </div>
+        <button class="btn btn-danger btn-sm" onclick="deleteExam('${e.id}')">🗑</button>
+      </div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+        ${statusBadge} ${tightBadge}
+      </div>
+      ${!past ? `<div class="exam-mini-clock" id="mc-${e.id}">⏱ calculating…</div>` : ""}
+    </div>`;
+  }).join("");
+}
+
+function tickMiniClocks() {
+  state.exams.forEach(e => {
+    const el = document.getElementById(`mc-${e.id}`);
+    if (!el) return;
+    const diff = dateFromExam(e) - Date.now();
+    if (diff <= 0) { el.textContent = "🎯 Exam time!"; return; }
+    const d = Math.floor(diff / 86400000);
+    const h = Math.floor((diff % 86400000) / 3600000);
+    const m = Math.floor((diff % 3600000)  / 60000);
+    const s = Math.floor((diff % 60000)    / 1000);
+    el.textContent = `⏱ ${pad(d)}d ${pad(h)}h ${pad(m)}m ${pad(s)}s`;
+  });
+}
+
+function addExam() {
+  const sub  = document.getElementById("inSubject").value.trim();
+  const date = document.getElementById("inDate").value;
+  const time = document.getElementById("inTime").value || "10:30";
+  if (!sub || !date) { toast("⚠️ Subject and date are required."); return; }
+
+  state.exams.push({ id: uid(), subject: sub, date, time });
+  if (!state.subjects[sub]) state.subjects[sub] = { chapters: [] };
+  saveState(); refresh();
+  document.getElementById("inSubject").value = "";
+  document.getElementById("inDate").value    = "";
+  toast(`✅ ${sub} exam added!`);
+}
+
+function deleteExam(id) {
+  if (!confirm("Remove this exam?")) return;
+  const exam = state.exams.find(e => e.id === id);
+  state.exams = state.exams.filter(e => e.id !== id);
+  // Remove prep data only if no other exam for same subject
+  if (exam && !state.exams.find(e => e.subject === exam.subject)) {
+    delete state.subjects[exam.subject];
+  }
+  saveState(); refresh();
+  toast("🗑 Exam removed.");
+}
+
+function loadCBSESample() {
+  if (state.exams.length > 0) {
+    if (!confirm("This will ADD the CBSE sample exams alongside existing ones. Continue?")) return;
+  }
+
+  // CBSE Class 12 Board Exams 2026 (official dates from cbse.gov.in)
+  const sample = [
+    { subject: "English Core",    date: "2026-02-17", time: "10:30" },
+    { subject: "Physics",         date: "2026-02-20", time: "10:30" },
+    { subject: "Chemistry",       date: "2026-02-28", time: "10:30" },
+    { subject: "Mathematics",     date: "2026-03-09", time: "10:30" },
+    { subject: "Computer Science",date: "2026-03-26", time: "10:30" },
+  ];
+
+  sample.forEach(s => {
+    if (!state.exams.find(e => e.subject === s.subject)) {
+      state.exams.push({ id: uid(), ...s });
+    }
+    if (!state.subjects[s.subject]) state.subjects[s.subject] = { chapters: [] };
+  });
+
+  // Also seed sample milestones
+  const ms = [
+    { name: "Practical Exams",      type: "Practical",   date: "2026-01-15" },
+    { name: "Admit Card Release",   type: "Admit Card",  date: "2026-02-05" },
+    { name: "Pre-Board Exams",      type: "Pre-board",   date: "2025-12-15" },
+    { name: "Result Day",           type: "Result",      date: "2026-05-25" },
+  ];
+  ms.forEach(m => {
+    if (!state.milestones.find(x => x.name === m.name)) {
+      state.milestones.push({ id: uid(), ...m, done: false });
+    }
+  });
+
+  // Seed sample chapters for each subject
+  const chapterMap = {
+    "English Core":     ["Flamingo – The Last Lesson", "Flamingo – Lost Spring", "Vistas – The Tiger King", "Writing: Article/Notice", "Grammar Revision"],
+    "Physics":          ["Electric Charges & Fields", "Electrostatic Potential", "Current Electricity", "Moving Charges & Magnetism", "Electromagnetic Waves", "Ray Optics", "Wave Optics", "Dual Nature of Matter", "Atoms & Nuclei", "Semiconductor Devices"],
+    "Chemistry":        ["Solid State", "Solutions", "Electrochemistry", "Chemical Kinetics", "Coordination Compounds", "Haloalkanes & Haloarenes", "Alcohols Phenols & Ethers", "Aldehydes Ketones & Carboxylic Acids", "Biomolecules", "Polymers"],
+    "Mathematics":      ["Relations & Functions", "Inverse Trig Functions", "Matrices", "Determinants", "Continuity & Differentiability", "Applications of Derivatives", "Integrals", "Applications of Integrals", "Differential Equations", "Vector Algebra", "3D Geometry", "Linear Programming", "Probability"],
+    "Computer Science": ["Python Revision Tour", "Functions & Modules", "File Handling", "Data Structures: Stack & Queue", "SQL Basics", "Joins & Sub-queries", "Networking Concepts", "Cybersecurity & Ethics"],
+  };
+
+  const today = new Date();
+
+  sample.forEach((s, si) => {
+    const sub   = state.subjects[s.subject];
+    const chs   = chapterMap[s.subject] || [];
+    const examD = new Date(s.date + "T10:30:00");
+
+    chs.forEach((ch, ci) => {
+      if (!sub.chapters.find(c => c.name === ch)) {
+        // Space targets evenly between today+2 and exam date-10 days
+        const start = today.getTime() + 2 * 86400000;
+        const end   = examD.getTime() - 10 * 86400000;
+        const frac  = chs.length > 1 ? ci / (chs.length - 1) : 0;
+        const tMs   = start + frac * Math.max(end - start, 0);
+        const tDate = new Date(tMs).toISOString().slice(0, 10);
+        sub.chapters.push({ id: uid(), name: ch, target: tDate, done: false });
+      }
+    });
+  });
+
+  saveState(); refresh();
+  toast("🎓 CBSE Class 12 schedule loaded!");
+}
+
+/* ══════════════════════════════════════════════════════════════════
+   PREP PLANNER
+══════════════════════════════════════════════════════════════════ */
+function renderPrep() {
+  const container = document.getElementById("prepPlanner");
+  const empty     = document.getElementById("prepEmpty");
+
+  if (state.exams.length === 0) {
+    container.innerHTML = "";
+    empty.style.display = "";
+    return;
+  }
+  empty.style.display = "none";
+
+  const sorted = [...state.exams].sort((a,b) => new Date(a.date) - new Date(b.date));
+
+  container.innerHTML = sorted.map(exam => {
+    const sub  = state.subjects[exam.subject] || { chapters: [] };
+    const chs  = sub.chapters;
+    const total = chs.length;
+    const done  = chs.filter(c => c.done).length;
+    const pct   = total ? Math.round((done / total) * 100) : 0;
+
+    const today   = new Date(); today.setHours(0,0,0,0);
+    const behind  = chs.some(c => !c.done && new Date(c.target + "T23:59:59") < today);
+    const daysLeft = daysUntil(exam.date);
+
+    const chHTML = chs.map(c => {
+      const over = !c.done && c.target && new Date(c.target + "T23:59:59") < today;
+      return `<div class="chapter-item ${c.done ? "done" : ""}">
+        <input type="checkbox" ${c.done ? "checked" : ""} 
+          onchange="toggleChapter('${exam.subject}','${c.id}',this.checked)" />
+        <span class="chapter-name ${c.done ? "done-text" : ""}">${c.name}</span>
+        <span class="chapter-target">🗓 ${fmt(c.target)}</span>
+        ${over ? `<span class="chapter-overdue">OVERDUE</span>` : ""}
+        <button class="btn btn-danger btn-sm" onclick="deleteChapter('${exam.subject}','${c.id}')">✕</button>
+      </div>`;
+    }).join("");
+
+    return `<div class="subject-block">
+      <div class="subject-block-hdr">
+        <h3>📘 ${exam.subject} <span style="color:var(--muted);font-size:.78rem;font-weight:400;">— ${daysLeft >= 0 ? daysLeft + "d left" : "Past"}</span></h3>
+        <div class="readiness-bar-wrap">
+          <div class="readiness-bar"><div class="readiness-fill" style="width:${pct}%"></div></div>
+          <span class="readiness-pct">${pct}%</span>
+        </div>
+        <span class="badge badge-${pct>=80?"ok":pct>=50?"muted":"danger"}">${pct>=80?"✅ On track":pct>=50?"📈 In progress":"🔴 Needs work"}</span>
+      </div>
+      <div class="behind-alert ${behind?"show":""}">⚠️ Behind Schedule — some pending chapters have passed their target dates!</div>
+      <div class="chapter-list" id="cl-${exam.subject.replace(/\s/g,"_")}">${chHTML||'<div style="color:var(--muted);font-size:.82rem;">No chapters added yet.</div>'}</div>
+      <div class="chapter-add-row">
+        <input type="text" placeholder="Chapter / topic name" id="chi-${exam.subject.replace(/\s/g,"_")}" />
+        <input type="date" id="cht-${exam.subject.replace(/\s/g,"_")}" />
+        <button class="btn btn-primary btn-sm" onclick="addChapter('${exam.subject}')">➕ Add Chapter</button>
+      </div>
+    </div>`;
+  }).join("");
+}
+
+function addChapter(subject) {
+  const key  = subject.replace(/\s/g,"_");
+  const name = document.getElementById(`chi-${key}`).value.trim();
+  const tgt  = document.getElementById(`cht-${key}`).value;
+  if (!name) { toast("⚠️ Enter a chapter name."); return; }
+
+  if (!state.subjects[subject]) state.subjects[subject] = { chapters: [] };
+  state.subjects[subject].chapters.push({ id: uid(), name, target: tgt || "", done: false });
+  saveState(); renderPrep(); renderToday(); updateDashStats();
+  toast(`📌 Chapter added to ${subject}`);
+}
+
+function deleteChapter(subject, cid) {
+  const sub = state.subjects[subject];
+  if (!sub) return;
+  sub.chapters = sub.chapters.filter(c => c.id !== cid);
+  saveState(); renderPrep(); renderToday(); updateDashStats();
+}
+
+function toggleChapter(subject, cid, checked) {
+  const sub = state.subjects[subject];
+  if (!sub) return;
+  const ch = sub.chapters.find(c => c.id === cid);
+  if (ch) ch.done = checked;
+  saveState(); renderPrep(); renderToday(); updateDashStats();
+  updateStreak();
+}
+
+/* ══════════════════════════════════════════════════════════════════
+   MILESTONES
+══════════════════════════════════════════════════════════════════ */
+function renderMilestones() {
+  const container = document.getElementById("milestoneCards");
+  if (state.milestones.length === 0) {
+    container.innerHTML = `<div class="empty-state" style="grid-column:1/-1">
+      <div class="e-icon">🏁</div>
+      <div>No milestones yet. Add a Practical, Pre-board, or Result date above.</div>
+    </div>`;
+    return;
+  }
+
+  const sorted = [...state.milestones].sort((a,b) => new Date(a.date) - new Date(b.date));
+
+  container.innerHTML = sorted.map(m => {
+    const days  = daysUntil(m.date);
+    let daysLabel = "";
+    if (m.done)        daysLabel = `<span class="badge badge-ok">✅ Done</span>`;
+    else if (days < 0) daysLabel = `<span class="badge badge-muted">${Math.abs(days)}d ago</span>`;
+    else if (days === 0) daysLabel = `<span class="badge badge-danger">🔴 TODAY</span>`;
+    else               daysLabel = `<span class="badge badge-muted">${days}d away</span>`;
+
+    const typeColors = { Practical:"#6c63ff", "Admit Card":"#00d4aa", "Pre-board":"#ffb84d", Result:"#34d399", Other:"#7b80a0" };
+    const col = typeColors[m.type] || "#7b80a0";
+
+    return `<div class="milestone-card ${m.done ? "done-card" : ""}">
+      <div class="milestone-top">
+        <div>
+          <div class="milestone-name">${m.name}</div>
+          <div class="milestone-type" style="color:${col}">${m.type}</div>
+        </div>
+        <div style="display:flex;gap:6px;align-items:center;">
+          <button class="toggle-btn ${m.done?"done-state":""}" onclick="toggleMilestone('${m.id}')">
+            ${m.done ? "✅ Done" : "⬜ Pending"}
+          </button>
+          <button class="btn btn-danger btn-sm" onclick="deleteMilestone('${m.id}')">🗑</button>
+        </div>
+      </div>
+      <div class="milestone-date">📅 ${fmt(m.date)}</div>
+      <div class="milestone-days">${daysLabel}</div>
+    </div>`;
+  }).join("");
+}
+
+function addMilestone() {
+  const name = document.getElementById("msName").value.trim();
+  const type = document.getElementById("msType").value;
+  const date = document.getElementById("msDate").value;
+  if (!name || !date) { toast("⚠️ Name and date required."); return; }
+
+  state.milestones.push({ id: uid(), name, type, date, done: false });
+  saveState(); renderMilestones(); updateDashStats();
+  document.getElementById("msName").value = "";
+  document.getElementById("msDate").value = "";
+  toast(`📌 Milestone added: ${name}`);
+}
+
+function toggleMilestone(id) {
+  const m = state.milestones.find(x => x.id === id);
+  if (m) m.done = !m.done;
+  saveState(); renderMilestones(); updateDashStats();
+}
+
+function deleteMilestone(id) {
+  state.milestones = state.milestones.filter(m => m.id !== id);
+  saveState(); renderMilestones(); updateDashStats();
+}
+
+/* ══════════════════════════════════════════════════════════════════
+   TODAY'S FOCUS
+══════════════════════════════════════════════════════════════════ */
+function renderToday() {
+  // Remove old focus section if present
+  const old = document.getElementById("todayFocusSection");
+  if (old) old.remove();
+
+  const dash = document.getElementById("tab-dashboard");
+
+  const section = document.createElement("div");
+  section.id = "todayFocusSection";
+  section.style.marginTop = "24px";
+
+  const today = new Date(); today.setHours(0,0,0,0);
+
+  // Build a prioritised list: subject → days to exam (ascending), pending chapters (descending)
+  const rows = state.exams
+    .filter(e => daysUntil(e.date) >= 0)
+    .map(e => {
+      const sub  = state.subjects[e.subject] || { chapters: [] };
+      const pending = sub.chapters.filter(c => !c.done);
+      return { exam: e, days: daysUntil(e.date), pending };
+    })
+    .filter(r => r.pending.length > 0)
+    .sort((a,b) => a.days - b.days || b.pending.length - a.pending.length);
+
+  let html = `<div class="today-header">
+    <span class="today-icon">🎯</span>
+    <div>
+      <h2>Today's Study Focus</h2>
+      <p>${new Date().toLocaleDateString("en-IN",{weekday:"long",day:"numeric",month:"long",year:"numeric"})}</p>
+    </div>
+  </div>`;
+
+  if (rows.length === 0) {
+    html += `<div class="empty-state"><div class="e-icon">🎉</div><div>All chapters done or no upcoming exams — great work!</div></div>`;
+  } else {
+    html += `<div class="focus-cards">`;
+    rows.forEach(r => {
+      const urgency = r.days <= 7 ? "high" : r.days <= 21 ? "med" : "low";
+      const urgLabel = r.days <= 7 ? "🔴 Urgent" : r.days <= 21 ? "🟡 Soon" : "🟢 On Track";
+
+      // Recommend up to 4 chapters: prioritise overdue first, then by target date
+      const recs = [...r.pending]
+        .sort((a,b) => {
+          const oa = a.target && new Date(a.target) < today;
+          const ob = b.target && new Date(b.target) < today;
+          if (oa && !ob) return -1;
+          if (!oa && ob) return 1;
+          return (a.target || "9999") < (b.target || "9999") ? -1 : 1;
+        })
+        .slice(0, 4);
+
+      const chHtml = recs.map(c => {
+        const over = c.target && new Date(c.target + "T23:59:59") < today;
+        return `<div class="focus-chapter">
+          <input type="checkbox" ${c.done?"checked":""} 
+            onchange="toggleChapter('${r.exam.subject}','${c.id}',this.checked)" />
+          <span style="${over?"color:var(--danger);":""}">${c.name}</span>
+          ${over ? `<span style="font-size:.7rem;color:var(--danger);margin-left:auto;">⚠️ Overdue</span>` : `<span style="font-size:.7rem;color:var(--muted);margin-left:auto;">🗓 ${fmt(c.target)}</span>`}
+        </div>`;
+      }).join("");
+
+      html += `<div class="focus-card">
+        <div class="focus-card-hdr">
+          <span class="focus-subject">📘 ${r.exam.subject}</span>
+          <span class="focus-urgency urgency-${urgency}">${urgLabel} · ${r.days}d left</span>
+        </div>
+        <div style="font-size:.78rem;color:var(--muted);margin-bottom:8px;">${r.pending.length} chapter(s) pending — showing top ${recs.length} to study today</div>
+        <div class="focus-chapters">${chHtml}</div>
+      </div>`;
+    });
+    html += `</div>`;
+  }
+
+  section.innerHTML = html;
+  dash.appendChild(section);
+}
+
+/* ══════════════════════════════════════════════════════════════════
+   DASHBOARD STATS & WARNINGS
+══════════════════════════════════════════════════════════════════ */
+function updateDashStats() {
+  document.getElementById("ds-exams").textContent = state.exams.length;
+  document.getElementById("ds-milestones").textContent =
+    state.milestones.filter(m => !m.done && daysUntil(m.date) >= 0).length;
+
+  // Overall readiness
+  let total = 0, done = 0;
+  Object.values(state.subjects).forEach(s => {
+    s.chapters.forEach(c => { total++; if (c.done) done++; });
+  });
+  document.getElementById("ds-chapters").textContent =
+    total ? Math.round((done/total)*100) + "%" : "–";
+
+  // Today's focus count
+  const today = new Date(); today.setHours(0,0,0,0);
+  let focusCount = 0;
+  state.exams.filter(e => daysUntil(e.date) >= 0).forEach(e => {
+    const sub = state.subjects[e.subject];
+    if (sub) focusCount += Math.min(sub.chapters.filter(c => !c.done).length, 4);
+  });
+  document.getElementById("ds-focus").textContent = focusCount;
+
+  // Tight gap warnings banner
+  const tightIds = tightGapExams();
+  const warnDiv  = document.getElementById("dashWarnings");
+  if (tightIds.size > 0) {
+    const names = state.exams.filter(e => tightIds.has(e.id)).map(e => e.subject).join(", ");
+    warnDiv.style.display = "";
+    warnDiv.innerHTML = `<div class="behind-alert show" style="margin:0;padding:12px 18px;">
+      ⚠️ <strong>Tight Gap Warning:</strong> These exams are within 2 days of each other — ${names}. Plan extra revision time!
+    </div>`;
+  } else {
+    warnDiv.style.display = "none";
+  }
+}
+
+/* ══════════════════════════════════════════════════════════════════
+   CALENDAR EXPORT (.ICS)
+══════════════════════════════════════════════════════════════════ */
+function exportICS() {
+  if (state.exams.length === 0) { toast("⚠️ No exams to export."); return; }
+
+  const esc = s => s.replace(/,/g,"\\,").replace(/;/g,"\\;").replace(/\n/g,"\\n");
+
+  const dtStamp = new Date().toISOString().replace(/[-:]/g,"").replace(/\.\d+/,"") + "Z";
+
+  let ics = "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//BoardPrep//EN\r\nCALSCALE:GREGORIAN\r\nMETHOD:PUBLISH\r\n";
+
+  state.exams.forEach(e => {
+    const d  = e.date.replace(/-/g,"");
+    const [hh, mm] = (e.time || "10:30").split(":");
+    const dtStart  = `${d}T${hh}${mm}00`;
+    // Assume 3-hour exam
+    const endH = String(parseInt(hh) + 3).padStart(2,"0");
+    const dtEnd = `${d}T${endH}${mm}00`;
+    ics += `BEGIN:VEVENT\r\nUID:${uid()}@boardprep\r\nDTSTAMP:${dtStamp}\r\nDTSTART;TZID=Asia/Kolkata:${dtStart}\r\nDTEND;TZID=Asia/Kolkata:${dtEnd}\r\nSUMMARY:${esc(e.subject)} Board Exam\r\nDESCRIPTION:CBSE Class 12 Board Examination – ${esc(e.subject)}\r\nLOCATION:Exam Centre\r\nBEGIN:VALARM\r\nTRIGGER:-P1D\r\nACTION:DISPLAY\r\nDESCRIPTION:Reminder: ${esc(e.subject)} exam tomorrow!\r\nEND:VALARM\r\nEND:VEVENT\r\n`;
+  });
+
+  ics += "END:VCALENDAR\r\n";
+
+  const blob = new Blob([ics], { type: "text/calendar;charset=utf-8" });
+  const url  = URL.createObjectURL(blob);
+  const a    = document.createElement("a");
+  a.href = url; a.download = "board_exams.ics";
+  document.body.appendChild(a); a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+  toast("📆 Calendar file downloaded!");
+}
+
+/* ══════════════════════════════════════════════════════════════════
+   TABS
+══════════════════════════════════════════════════════════════════ */
+document.querySelectorAll(".tab-btn").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+    document.querySelectorAll(".tab-panel").forEach(p => p.classList.remove("active"));
+    btn.classList.add("active");
+    const panel = document.getElementById("tab-" + btn.dataset.tab);
+    if (panel) panel.classList.add("active");
+  });
+});
+
+/* ══════════════════════════════════════════════════════════════════
+   FULL REFRESH
+══════════════════════════════════════════════════════════════════ */
+function refresh() {
+  renderExams();
+  renderPrep();
+  renderMilestones();
+  renderToday();
+  updateDashStats();
+}
+
+/* ══════════════════════════════════════════════════════════════════
+   TICK LOOP
+══════════════════════════════════════════════════════════════════ */
+function tick() {
+  tickHero();
+  tickMiniClocks();
+}
+
+/* ══════════════════════════════════════════════════════════════════
+   BOOT
+══════════════════════════════════════════════════════════════════ */
+loadState();
+updateStreak();
+refresh();
+tick();
+setInterval(tick, 1000);
+</script>
+</body>
+</html>
